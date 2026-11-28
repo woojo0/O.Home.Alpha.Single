@@ -634,7 +634,8 @@ a{color:inherit;text-decoration:none}
 .rp-bell.off:hover{color:color-mix(in srgb,var(--accent) 70%,var(--faint));border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 7%,#fff)}
 .rp-more{padding:4px 12px;font-size:calc(10.5px*var(--fs,1));flex-shrink:0}
 /* 입력 중 표시 (커플홈 사용자 요청) — 입력창 바로 위, 점 세 개가 차례로 깜빡인다 */
-.rp-typing{padding:8px 2px 0;font-size:calc(11px*var(--fs,1));color:var(--faint);letter-spacing:.03em;line-height:1.4}
+/* margin-top:auto — 대화가 영역을 다 채우지 않아도 입력 중 표시는 맨 아래(입력창 바로 위)에 (커플홈 사용자 제보: 마지막 발화 바로 밑에 떴다) */
+.rp-typing{margin-top:auto;padding:8px 2px 0;font-size:calc(11px*var(--fs,1));color:var(--faint);letter-spacing:.03em;line-height:1.4}
 .rp-typing b{font-weight:600;color:var(--sub)}
 .rp-typing .dots i{font-style:normal;opacity:.2;animation:rpDot 1.2s infinite}
 .rp-typing .dots i:nth-child(2){animation-delay:.2s}
