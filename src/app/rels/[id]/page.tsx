@@ -13,7 +13,7 @@ import {
   auMember, auStyle, fullShadow, hasRelGrant,
   RelAu, RelCpTag, charWithAu, charGrant,
   QaAnswerRow, QA_KEY, QA_SEED, MergedAnswer, answersFor,
-  findByKey, charPath, relPath, openableRels, relMenuHref, auParamOf, faceCropOf,
+  findByKey, charPath, relPath, relMenuHref, auParamOf, faceCropOf,
 } from '@/lib/charStore';
 import { RelQuestionSet, CP_LABEL, useRelqSets } from '@/lib/relqStore';
 import { putBlob } from '@/lib/blobStore';
@@ -931,25 +931,16 @@ export default function RelDetailPage() {
           {/* 커플홈 — 자관 목록 페이지가 없으므로 새 자관은 여기서 */}
           <button className="btn btn-dark rel-new" style={{ height: 30, padding: '0 13px', fontSize: 11 }}
             data-tip="새 자관 추가" onClick={() => router.push('/rels/new')}>＋<span className="t"> RELATION</span></button>
+          {/* 내 캐릭터 새로 만들기 (커플홈 사용자 요청 — 「내 캐릭터를 새로 만드는 메뉴가 없어」). 캐릭터 목록 페이지가 없어
+              환경설정 > 캐릭터 안에만 있었다. 만들면 이 자관으로 돌아온다 — 멤버 추가 > 기존 캐릭터로 연결 */}
+          <button className="btn btn-dark rel-new" style={{ height: 30, padding: '0 13px', fontSize: 11 }}
+            data-tip="내 캐릭터 새로 만들기 — 만든 뒤 이 자관으로 돌아옵니다"
+            onClick={() => router.push(`/chars/new?next=${encodeURIComponent(relPath(rel))}`)}>＋<span className="t"> CHARACTER</span></button>
         </div>
       )}
 
-      {/* 자관 전환 (커플홈) — 목록 페이지 대신, 자관이 둘 이상일 때만 좌상단에 칩으로.
-          첫 번째(저장 순서)가 메뉴 「자관」으로 들어왔을 때 열리는 대표 자관이다 */}
-      {(() => {
-        const list = openableRels(rels, { isAdmin, loggedIn: !!user });
-        if (list.length < 2) return null;
-        return (
-          <div className={`rel-switch ${tool ? 'under' : ''}`}>
-            {list.map(r => (
-              <button key={r.id} type="button" className={r.id === rel.id ? 'on' : ''}
-                onClick={() => { if (r.id !== rel.id) router.push(relPath(r)); }}>
-                {r.name}
-              </button>
-            ))}
-          </div>
-        );
-      })()}
+      {/* 자관 전환 칩은 두지 않는다 (커플홈 사용자 요청 — 「탭으로 생기는 게 아니고 페이지 자체가 분리됐으면」).
+          자관마다 따로인 페이지이고, 들어가는 길은 메뉴의 자관별 항목이다 */}
 
       {/* AU 하나만 삭제 (v2.0 사용자 발견) — 자관 삭제와 확실히 구분되게 무엇이 남는지까지 적는다 */}
       <ConfirmModal open={auDelAsk !== null}
@@ -1427,9 +1418,13 @@ export default function RelDetailPage() {
           </div>
           {/* 커플홈 — 캐릭터 목록이 없으므로 프로필을 갖춘 캐릭터는 여기서 만들러 간다. 만들면 이 자관으로 돌아온다 */}
           <p className="hint" style={{ margin: 0 }}>
+            {/* 상대 캐릭터는 ?partner=1 로 — 그냥 만들면 내 캐릭터(own)로 저장되어 역극·문답에서 관리자 캐릭터로 취급된다 (커플홈 — 두 번째 자관) */}
             프로필까지 갖춘 캐릭터는{' '}
             <span style={{ color: 'var(--accent)', fontWeight: 600, cursor: 'var(--cur-pointer,pointer)' }}
-              onClick={() => router.push(`/chars/new?next=${encodeURIComponent(relPath(rel))}`)}>캐릭터 만들기 ›</span>
+              onClick={() => router.push(`/chars/new?next=${encodeURIComponent(relPath(rel))}`)}>내 캐릭터 만들기 ›</span>
+            {' · '}
+            <span style={{ color: 'var(--accent)', fontWeight: 600, cursor: 'var(--cur-pointer,pointer)' }}
+              onClick={() => router.push(`/chars/new?partner=1&next=${encodeURIComponent(relPath(rel))}`)}>상대 캐릭터 만들기 ›</span>
             에서 만든 뒤 「기존 캐릭터」로 연결하세요
           </p>
           {mMode === 'exist' ? (

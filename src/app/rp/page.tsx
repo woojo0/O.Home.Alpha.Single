@@ -517,8 +517,13 @@ export default function RpPage() {
                 onClick={() => { setMsgSoundOn(!soundOn); setSoundOn(!soundOn); }}><BellIcon off={!soundOn} /></button>
               <button className="btn btn-dark" style={{ padding: '0 12px', height: 30, fontSize: 11 }}
                 onClick={() => {
-                  // 커플홈 — 기반 자관은 대표 자관(첫 번째)부터 골라 둔다. 자유 개설은 셀렉트에서
-                  setNRel(rels[0]?.id ?? 'none'); setNAu('base');
+                  // 커플홈 — 기반 자관은 내가 말할 수 있는 캐릭터가 있는 첫 자관부터 골라 둔다 (관리자는 자캐, 회원은 권한 받은 캐릭터).
+                  // 자관이 둘 이상이면 예전처럼 무조건 첫 자관을 고르면 상대 오너에게 남의 자관이 먼저 잡혔다. 자유 개설은 셀렉트에서
+                  const mine = rels.find(r => r.members.some(mb => {
+                    const c = rpChars.find(x => x.id === mb.charId);
+                    return !!c && (isAdmin ? !!c.own : !!charGrant(c, user?.id));
+                  }));
+                  setNRel((mine ?? rels[0])?.id ?? 'none'); setNAu('base');
                   setNewOpen(true);
                 }}>＋ NEW ROOM</button>
             </div>

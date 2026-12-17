@@ -185,9 +185,12 @@ export function diffList<T extends ListItem>(prev: T[], next: T[]) {
  *  목록에는 표시돼야해"). Firestore·Supabase RLS 둘 다 list/get을 같은 규칙으로 묶어 판단하므로,
  *  이 필드가 있는 문서에는 민감한 내용(본문 등)을 절대 함께 두면 안 된다 — 질의로 노출되면
  *  단일 조회 권한도 함께 열리기 때문. (그래서 TRPG 로그는 본문을 별도 문서로 분리해 저장한다.) */
-export function metaOf(item: ListItem, uid: string | null, floor = 'public') {
+export function metaOf(item: ListItem, uid: string | null, floor = 'public', knownAuthor?: string | null) {
   const rawAuthor = typeof item.authorId === 'string' ? item.authorId : '';
-  const authorId = rawAuthor || uid || null;
+  // 항목 안에 작성자가 없으면(캐릭터·자관 등) 서버에서 읽어 둔 그 문서의 작성자를 그대로 — 지금 저장하는 사람으로 바꾸지 않는다
+  // (커플홈 사용자 제보: 「상대캐 오너가 이미지가 등록이 안 된대」 — 편집 권한을 받은 상대 오너가 관리자가 만든 캐릭터를 저장하면
+  //  작성자가 상대 오너로 바뀌어 저장됐고, Firestore 규칙은 남의 글의 작성자를 바꾸는 저장을 거절한다. Supabase는 거꾸로 주인이 넘어갔다)
+  const authorId = rawAuthor || knownAuthor || uid || null;
   const hasListHidden = typeof item.listHidden === 'boolean';
   const own = hasListHidden
     ? (item.listHidden ? 'private' : 'public')
@@ -209,6 +212,13 @@ export function metaOf(item: ListItem, uid: string | null, floor = 'public') {
  * 이게 없으면 편집 권한을 줘도 서버가 저장을 거부해 「편집 화면은 뜨는데 SAVE가 먹지 않는」다
  * (v2.0 사용자 발견 — 댓글 문제와 같은 뿌리).
  */
+/** 서버에서 읽은 문서의 작성자 — 「컬렉션:id」 → 작성자 uid. 읽을 때 기억해 두고, 다시 저장할 때 metaOf에 넘긴다 */
+const authorMemo = new Map<string, string>();
+export const rememberAuthor = (coll: string, id: string, author: unknown) => {
+  if (typeof author === 'string' && author) authorMemo.set(`${coll}:${id}`, author);
+};
+export const knownAuthorOf = (coll: string, id: string): string | undefined => authorMemo.get(`${coll}:${id}`);
+
 export function editorIdsOf(item: ListItem): string[] {
   // 문서에 바로 적어 둔 평평한 목록 (커플홈 — RP LOG: 등록 권한이 있는 회원은 수정도, trpgPerm.ts)
   const flat = Array.isArray(item.editorIds)

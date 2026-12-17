@@ -3,7 +3,7 @@
 // 스키마·권한: supabase/schema.sql
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
-  Backend, BackendCheck, BackendConfig, BackendUser, ListItem, diffList, metaOf,
+  Backend, BackendCheck, BackendConfig, BackendUser, ListItem, diffList, metaOf, rememberAuthor, knownAuthorOf,
 } from './types';
 import { visFloorOf } from '../visFloor';
 
@@ -169,25 +169,27 @@ export async function createSupabaseBackend(
     },
 
     async fetchList<T extends ListItem>(coll: string): Promise<T[]> {
-      const { data, error } = await sb.from(coll).select('id, data, sort').order('sort', { ascending: true });
+      const { data, error } = await sb.from(coll).select('id, data, sort, author_id').order('sort', { ascending: true });
       if (error) throw error;
       return (data ?? []).map(r => {
-        const row = r as { id: string; data: Record<string, unknown> };
+        const row = r as { id: string; data: Record<string, unknown>; author_id?: unknown };
+        rememberAuthor(coll, row.id, row.author_id);   // 다시 저장할 때 작성자를 바꾸지 않게 (metaOf)
         return { ...(row.data ?? {}), id: row.id } as T;
       });
     },
 
     async fetchOne<T extends ListItem>(coll: string, id: string): Promise<T | null> {
-      const { data, error } = await sb.from(coll).select('id, data').eq('id', id).maybeSingle();
+      const { data, error } = await sb.from(coll).select('id, data, author_id').eq('id', id).maybeSingle();
       if (error || !data) return null;
-      const row = data as { id: string; data: Record<string, unknown> };
+      const row = data as { id: string; data: Record<string, unknown>; author_id?: unknown };
+      rememberAuthor(coll, row.id, row.author_id);
       return { ...(row.data ?? {}), id: row.id } as T;
     },
 
     async syncList<T extends ListItem>(coll: string, prev: T[], next: T[], uid: string | null) {
       const { inserts, updates, moves, deletes } = diffList(prev, next);
       const toRow = ({ item, sort }: { item: T; sort: number }) => {
-        const { authorId, visibility, editorIds } = metaOf(item, uid, visFloorOf(coll, item));
+        const { authorId, visibility, editorIds } = metaOf(item, uid, visFloorOf(coll, item), knownAuthorOf(coll, item.id));
         return { id: item.id, data: item, author_id: authorId, visibility, editor_ids: editorIds, sort };
       };
       // 한 요청에 다 실어 보내면 큰 본문(TRPG 로그 등)이 여럿일 때 요청이 너무 커진다

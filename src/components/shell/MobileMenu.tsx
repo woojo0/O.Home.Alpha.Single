@@ -9,6 +9,8 @@ import { useBoards } from '@/lib/boardStore';
 import { useSections, sectionMenuEntries } from '@/lib/sectionStore';
 import { useCustomLinks, linkEntries } from '@/lib/linkStore';
 import { useAuth } from '@/lib/auth';
+import { Relation, REL_SEED, openableRels, relMenuEntries } from '@/lib/charStore';
+import { useLocalList } from '@/lib/postStore';
 
 export function MobileMenu() {
   const router = useRouter();
@@ -20,10 +22,13 @@ export function MobileMenu() {
   const { user, isAdmin } = useAuth();
   const { map: secMap } = useSections();
   const { links } = useCustomLinks();
+  // 자관마다 메뉴 항목 (커플홈 — 자관이 둘 이상이면 PC 상단 메뉴처럼 휴대폰 메뉴에도. 예전엔 빠져서 두 번째 자관이 안 보였다).
+  // 훅이라 아래 「환경설정이면 그리지 않음」보다 **앞에** 둔다 — 뒤에 두었더니 환경설정을 오갈 때 훅 개수가 달라져 페이지가 깨졌다
+  const [rels, , relsLoaded] = useLocalList<Relation>('ohome.rels.v1', REL_SEED);
   useEffect(() => { setOpen(false); }, [pathname]);   // 이동하면 닫는다
   if (pathname === '/settings') return null;          // 환경설정은 PC 전용
-  const menu = menuLoaded && boardsLoaded
-    ? buildMenu(menuSet, [...boardEntries(boards), ...sectionMenuEntries(secMap), ...linkEntries(links)], { loggedIn: !!user, isAdmin, id: user?.id })
+  const menu = menuLoaded && boardsLoaded && relsLoaded
+    ? buildMenu(menuSet, [...boardEntries(boards), ...sectionMenuEntries(secMap), ...relMenuEntries(openableRels(rels, { isAdmin, loggedIn: !!user })), ...linkEntries(links)], { loggedIn: !!user, isAdmin, id: user?.id })
     : [];
   const go = (href: string) => {
     setOpen(false);

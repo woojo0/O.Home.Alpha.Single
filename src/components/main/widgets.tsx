@@ -15,6 +15,7 @@ import { useFonts } from '@/lib/fontStore';
 import { BannerEditor, BannerSlide, DEMO_SLIDES, DdayEditor, DdayTextEditor, DdayTextSettings, DecoEditor, TodoEditor, TodoSetItem } from '@/components/main/widgetEditors';
 import { CroppedBlobImg, CropValue } from '@/components/ui/CropEditor';
 import { useLocalList } from '@/lib/postStore';
+import { Relation, REL_SEED, openableRels, relMenuEntries } from '@/lib/charStore';
 import { RoadItem, ROAD_SEED, BackupPost, BACKUP_SEED } from '@/lib/galleryStore';
 import { DiaryPost, DIARY_SEED, Mood, MOOD_SEED, moodTint, diaryOrder } from '@/lib/diaryStore';
 import { useSched, eventColor, nextOccurrence, type SchedEvent } from '@/lib/schedStore';
@@ -116,10 +117,12 @@ export function MenuListWidget() {
   const { user: wUser, isAdmin: wIsAdmin } = useAuth(); // 공개범위 필터 (v1.9)
   const { map: wSecMap } = useSections();      // 여러 개로 만든 섹션 (v2.0 — 빠져 있었다)
   const { links: wLinks } = useCustomLinks();  // 커스텀 링크 (v2.0)
+  // 자관마다 메뉴 항목 (커플홈 — 상단 메뉴와 같게. 예전엔 빠져서 두 번째 자관이 안 보였다)
+  const [wRels, , wRelsLoaded] = useLocalList<Relation>('ohome.rels.v1', REL_SEED);
   return (
     <div className="panel menu-list wgt-menu">
-      {(menuLoaded && boardsLoaded
-        ? buildMenu(menuSet, [...boardEntries(boards), ...sectionMenuEntries(wSecMap), ...linkEntries(wLinks)], { loggedIn: !!wUser, isAdmin: wIsAdmin, id: wUser?.id })
+      {(menuLoaded && boardsLoaded && wRelsLoaded
+        ? buildMenu(menuSet, [...boardEntries(boards), ...sectionMenuEntries(wSecMap), ...relMenuEntries(openableRels(wRels, { isAdmin: wIsAdmin, loggedIn: !!wUser })), ...linkEntries(wLinks)], { loggedIn: !!wUser, isAdmin: wIsAdmin, id: wUser?.id })
         : []).map(m =>
         m.children ? (
           <div key={m.label} className={`mgrp ${open === m.label ? 'open' : ''}`}>

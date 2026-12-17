@@ -7,7 +7,7 @@
 //  · 문서 = 항목 하나, 필드는 { data, authorId, visibility, sort }
 //  · 관리자 판정은 meta/owner 문서 — 첫 로그인 계정이 소유자로 등록된다(규칙이 1회만 허용)
 import {
-  Backend, BackendCheck, BackendConfig, BackendUser, ListItem, diffList, metaOf,
+  Backend, BackendCheck, BackendConfig, BackendUser, ListItem, diffList, metaOf, rememberAuthor, knownAuthorOf,
 } from './types';
 import { visFloorOf } from '../visFloor';
 
@@ -367,7 +367,8 @@ export async function createFirebaseBackend(cfg: FirebaseCfg): Promise<Backend> 
       const seen = new Map<string, { sort: number; item: T }>();
       snaps.forEach(s => s.docs.forEach(d => {
         if (seen.has(d.id)) return;
-        const raw = d.data() as { data?: Record<string, unknown>; sort?: number };
+        const raw = d.data() as { data?: Record<string, unknown>; sort?: number; authorId?: unknown };
+        rememberAuthor(coll, d.id, raw.authorId);   // 다시 저장할 때 작성자를 바꾸지 않게 (metaOf)
         seen.set(d.id, { sort: raw.sort ?? 0, item: { ...(raw.data ?? {}), id: d.id } as T });
       }));
       return [...seen.values()].sort((a, b) => a.sort - b.sort).map(v => v.item);
@@ -377,7 +378,8 @@ export async function createFirebaseBackend(cfg: FirebaseCfg): Promise<Backend> 
       try {
         const d = await getDoc(doc(db, coll, id));
         if (!d.exists()) return null;
-        const raw = d.data() as { data?: Record<string, unknown> };
+        const raw = d.data() as { data?: Record<string, unknown>; authorId?: unknown };
+        rememberAuthor(coll, d.id, raw.authorId);
         return { ...(raw.data ?? {}), id: d.id } as T;
       } catch {
         return null;   // 읽기 규칙에 막힘(권한 없음) 등 — 없는 것으로
@@ -402,7 +404,7 @@ export async function createFirebaseBackend(cfg: FirebaseCfg): Promise<Backend> 
       for (const part of parts) {
         const batch = writeBatch(db);
         part.forEach(({ item, sort }) => {
-          const { authorId, visibility, editorIds } = metaOf(item, uid, visFloorOf(coll, item));
+          const { authorId, visibility, editorIds } = metaOf(item, uid, visFloorOf(coll, item), knownAuthorOf(coll, item.id));
           batch.set(doc(db, coll, item.id), {
             data: item, authorId, visibility, editorIds, sort, updatedAt: Date.now(),
           });

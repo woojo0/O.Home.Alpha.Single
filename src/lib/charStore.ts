@@ -512,7 +512,10 @@ export function faceCropOf(
   c: Character | undefined, rels: Relation[], opt?: { relId?: string; auKey?: string },
 ): import('@/components/ui/CropEditor').CropValue | undefined {
   if (!c) return undefined;
+  // relId가 없으면 auKey의 자관(「자관id:AU id」)부터 — 자관이 둘 이상이면 첫 자관으로 가서 두 번째 자관 AU의 얼굴 위치가 무시됐다
+  const auRelId = opt?.auKey ? opt.auKey.slice(0, opt.auKey.indexOf(':')) : undefined;
   const rel = (opt?.relId ? rels.find(r => r.id === opt.relId) : undefined)
+    ?? (auRelId ? rels.find(r => r.id === auRelId && r.members.some(m => m.charId === c.id)) : undefined)
     ?? rels.find(r => r.members.some(m => m.charId === c.id));
   const m = rel?.members.find(x => x.charId === c.id);
   let auCrop: import('@/components/ui/CropEditor').CropValue | undefined;

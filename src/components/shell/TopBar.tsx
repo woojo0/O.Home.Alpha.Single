@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { boardEntries, useMenuSettings, buildMenu } from '@/lib/menuStore';
-import { Relation, REL_SEED, openableRels, relMenuEntries } from '@/lib/charStore';
+import { Relation, REL_SEED, openableRels, relMenuEntries, isRelMenuHref, relMenuHref, relPath } from '@/lib/charStore';
 import { useLocalList } from '@/lib/postStore';
 import { useBoards } from '@/lib/boardStore';
 import { useSections, sectionMenuEntries } from '@/lib/sectionStore';
@@ -47,6 +47,9 @@ export function TopBar() {
   // 자관마다 메뉴 항목 (커플홈 사용자 요청) — 이 사람이 열 수 있는 자관만
   const [rels, , relsLoaded] = useLocalList<Relation>('ohome.rels.v1', REL_SEED);
   const relEntries = relMenuEntries(openableRels(rels, { isAdmin, loggedIn: !!user }));
+  /** 지금 보는 메뉴인가 — 자관 메뉴는 /rels/<id>인데 페이지 주소는 별명(/rels/<별명>)일 수 있어 둘 다 본다 */
+  const menuOn = (href: string) => pathname === href
+    || (isRelMenuHref(href) && rels.some(r => relMenuHref(r.id) === href && pathname === relPath(r)));
   // 저장 설정 로드 전에는 메뉴·로고를 그리지 않음 — 새로고침 시 기본 구성이 깜빡이는 것 방지 (v1.9)
   const ready = menuLoaded && boardsLoaded && relsLoaded;
   const menu = ready
@@ -201,7 +204,7 @@ export function TopBar() {
           ) : (
             <button
               key={item.label}
-              className={pathname === item.href ? 'on' : ''}
+              className={menuOn(item.href!) ? 'on' : ''}
               onClick={() => nav(item.href!)}
             >
               {item.label}{dotHrefs.has(item.href!) && <small className="nd">●</small>}
